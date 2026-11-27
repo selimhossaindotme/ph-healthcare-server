@@ -1,0 +1,12 @@
+enum Role {
+  Super_Admin
+  Admin
+  Doctor
+  Patient
+}
+
+enum userStatus {
+  Blocked
+  Deleted
+  Active
+}

@@ -1,16 +1,19 @@
 import { Request, Response } from "express";
 import { SpecialtyService } from "./specialty.service";
+import catchAsync from "../../shared/catchAsync";
+import sendResponse from "../../shared/sendResponse";
 
-const createSpecialty = async (req: Request, res: Response) => {
-    try {
-        const payload = req.body;
-        const result = await SpecialtyService.createSpecialty(payload);
-        res.status(200).json(result);
-    } catch (error) {
-        console.error("Error creating specialty:", error);
-        res.status(500).json({ error: "Internal server error" });
-    }
-}
+const createSpecialty = catchAsync(async (req: Request, res: Response) => {
+    const payload = req.body;
+    const specialty = await SpecialtyService.createSpecialty(payload);
+    sendResponse(res, {
+        httpCode: 201,
+        success: true,
+        message: "Specialty created successfully",
+        data: specialty
+    });
+});
+
 
 export const SpecialtyController = {
     createSpecialty

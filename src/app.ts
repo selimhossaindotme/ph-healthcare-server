@@ -9,6 +9,10 @@ app.use(express.urlencoded({ extended: true }));
 
 // Middleware to parse JSON bodies
 app.use(express.json());
+
+// better-auth middleware
+// app.all("/api/auth/*", toNodeHandler(auth));
+
 app.use("/api/v1", IndexRoutes);
 // Basic route
 app.get('/', (req: Request, res: Response) => {
