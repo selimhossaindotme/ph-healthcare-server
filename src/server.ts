@@ -1,5 +1,6 @@
 import app from "./app";
 import { prisma } from "./app/lib/prisma";
+import { envVars } from "./config/env";
 
 const bootstrap = async () => {
   try {
@@ -8,8 +9,8 @@ const bootstrap = async () => {
     console.log("Connected to the database successfully.");
     // Start the server
 
-    app.listen(5000, () => {
-      console.log(`Server is running on http://localhost:${5000}`);
+    app.listen(envVars.PORT, () => {
+      console.log(`Server is running on http://localhost:${envVars.PORT}`);
     });
   } catch (error) {
     console.error("Error starting the server:", error);

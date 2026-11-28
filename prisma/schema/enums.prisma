@@ -10,3 +10,8 @@ enum userStatus {
   Deleted
   Active
 }
+
+enum Gender {
+    Male
+    Female
+}
