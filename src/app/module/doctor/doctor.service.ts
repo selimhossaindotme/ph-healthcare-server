@@ -18,4 +18,8 @@ const gelAllDoctors = async () => {
 
 export const doctorServices = {
     gelAllDoctors
+
+    // getDoctorById
+    // UpdateDoctor
+    // deleteDoctor
 }

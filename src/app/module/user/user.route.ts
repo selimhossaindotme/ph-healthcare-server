@@ -1,8 +1,42 @@
-import { Router } from "express";
+import {  Router } from "express";
 import { userController } from "./user.controller";
+
+import validateRequest from "../../middleware/validateRequest";
+import { createDoctorZodSchema } from "./user.validation";
 
 const router = Router();
 
-router.post("/create-doctor", userController.createDoctor)
+router.post("/create-doctor",
+    validateRequest(createDoctorZodSchema),
+    userController.createDoctor)
 
-export const userRoute = router
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+// router.post("/create-doctor",(req: Request, res: Response, next: NextFunction) => {
+//     const parseResult = createDoctorZodSchema.safeParse(req.body);
+
+//     if(!parseResult.success){
+//         next(parseResult.error)
+//     }
+
+//     req.body = parseResult.data
+
+//     next();
+
+// } ,userController.createDoctor)
+
+export const userRoute = router;
