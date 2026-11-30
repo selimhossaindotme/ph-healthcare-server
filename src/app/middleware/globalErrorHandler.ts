@@ -5,7 +5,6 @@ import {
 } from 'http-status-codes';
 import z from "zod";
 import AppError from "../errorHelpers/AppError";
-import path from "node:path";
 
 interface TErrorSources {
   path: string,
