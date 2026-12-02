@@ -4,6 +4,8 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { prisma } from "./prisma";
 import { Role, userStatus } from "../../generated/prisma/enums";
 import { sendEmail } from "../utils/email";
+import AppError from "../errorHelpers/AppError";
+import { StatusCodes } from "http-status-codes";
 
 export const auth = betterAuth({
     database: prismaAdapter(prisma, {
@@ -70,11 +72,37 @@ export const auth = betterAuth({
                             template: "otp",
                             templateData: {
                                 name: user.name,
-                                otp
+                                otp,
+                                type,
+                                expiresIn: "2 minutes"
                             }
                         })
                    }
                 }
+                // forget password email verification
+                else if(type === "forget-password"){
+                    const user = await prisma.user.findUnique({
+                        where: {
+                            email: email
+                        }
+                    })
+
+                    if (!user){
+                        throw new AppError(StatusCodes.NOT_FOUND, "User not found");
+                    }
+                    await sendEmail({
+                        to: email,
+                        subject: "Reset your password",
+                        template: "otp",
+                        templateData: {
+                            name: user.name,
+                            otp,
+                            type,
+                            expiresIn: "2 minutes"
+                        }
+                    })
+                }
+                
             },
             expiresIn: 2*60, // 2 minutes
             otpLength: 6,

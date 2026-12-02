@@ -154,8 +154,30 @@ const verifyEmail = catchAsync(async (req: Request, res: Response) => {
     httpCode: StatusCodes.OK,
     success: true,
     message: "Email verified successfully",
-    
+
   });
+})
+
+const forgetPassword = catchAsync(async (req: Request, res: Response) => {
+  const { email } = req.body;
+  const result = await AuthService.forgetPassword(email);
+  sendResponse(res, { 
+    httpCode: StatusCodes.OK,
+    success: true,
+    message: "Forget password email sent successfully",
+    data: result
+  })
+})
+
+const resetPassword = catchAsync(async (req: Request, res: Response) => {
+  const { email, otp, newPassword } = req.body;
+  const result = await AuthService.resetPassword(email, otp, newPassword);
+  sendResponse(res, {
+    httpCode: StatusCodes.OK,
+    success: true,
+    message: "Password reset successfully",
+    data: result
+  })
 })
 
 
@@ -166,5 +188,7 @@ export const AuthController = {
   getNewToken,
   changePassword,
   logoutUser,
-  verifyEmail
+  verifyEmail,
+  forgetPassword,
+  resetPassword
 };

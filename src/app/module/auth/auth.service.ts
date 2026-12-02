@@ -316,6 +316,74 @@ const verifyEmail = async (email: string, otp: string) => {
   return result;
 }
 
+// forget password
+const forgetPassword = async (email: string) => {
+  const isUserExists = await prisma.user.findUnique({
+    where: {
+      email: email
+    }
+  })
+  if (!isUserExists) {
+    throw new AppError(StatusCodes.NOT_FOUND, "User not found");
+  }
+
+  if (!isUserExists.emailVerified) {
+    throw new AppError(StatusCodes.BAD_REQUEST, "Email is not verified");
+  }
+
+  if (isUserExists.status === userStatus.Blocked) {
+    throw new AppError(StatusCodes.FORBIDDEN, "User is blocked");
+  }
+  if (isUserExists.status === userStatus.Deleted) {
+    throw new AppError(StatusCodes.FORBIDDEN, "User is deleted");
+  }
+
+  await auth.api.requestPasswordResetEmailOTP({
+    body: {
+      email
+    }
+  })
+
+}
+
+// reset password
+const resetPassword = async (email: string, otp: string, newPassword: string) => {
+  const isUserExists = await prisma.user.findUnique({
+    where: {
+      email: email
+    }
+  })
+  if (!isUserExists) {
+    throw new AppError(StatusCodes.NOT_FOUND, "User not found");
+  }
+
+  if (!isUserExists.emailVerified) {
+    throw new AppError(StatusCodes.BAD_REQUEST, "Email is not verified");
+  }
+
+  if (isUserExists.status === userStatus.Blocked) {
+    throw new AppError(StatusCodes.FORBIDDEN, "User is blocked");
+  }
+  if (isUserExists.status === userStatus.Deleted) {
+    throw new AppError(StatusCodes.FORBIDDEN, "User is deleted");
+  }
+
+  await auth.api.resetPasswordEmailOTP({
+    body: {
+      email,
+      otp,
+      password: newPassword
+    }
+  })
+  // delete all session of user
+  await prisma.session.deleteMany({
+    where: {
+      userId: isUserExists.id
+    }
+  })
+  
+}
+
 
 export const AuthService = {
   registerPatient,
@@ -324,5 +392,7 @@ export const AuthService = {
   getNewToken,
   changePassword,
   logoutUser,
-  verifyEmail
+  verifyEmail,
+  resetPassword,
+  forgetPassword
 };
