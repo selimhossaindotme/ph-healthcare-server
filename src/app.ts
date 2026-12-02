@@ -3,8 +3,18 @@ import { IndexRoutes } from "./app/routes";
 import globalErrorHandler from "./app/middleware/globalErrorHandler";
 import notFound from "./app/middleware/notFound";
 import cookieParser from "cookie-parser";
+import { auth } from "./app/lib/auth";
+import { toNodeHandler } from "better-auth/node";
+import path from "node:path";
 
 const app: Application = express();
+
+app.use("/api/auth", toNodeHandler(auth)); // better-auth middleware
+
+app.set("view engine", "ejs");
+app.set("views",path.resolve(process.cwd(), "src/app/templates"));
+
+
 
 // Enable URL-encoded form data parsing
 app.use(express.urlencoded({ extended: true }));

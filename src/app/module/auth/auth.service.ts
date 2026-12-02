@@ -83,53 +83,48 @@ const loginUser = async (payload: LoginUserPayload) => {
 
   // accessToken create
   const accessToken = tokenUtils.getAccessToken({
-    userId : data.user.id,
+    userId: data.user.id,
     role: data.user.role,
     name: data.user.name,
     email: data.user.email,
     status: data.user.status,
     isDeletes: data.user.isDeleted,
-    emailVerified: data.user.emailVerified
-  })
+    emailVerified: data.user.emailVerified,
+  });
 
   // create reFresh Token
 
-   const refreshToken = tokenUtils.getAccessToken({
-    userId : data.user.id,
+  const refreshToken = tokenUtils.getAccessToken({
+    userId: data.user.id,
     role: data.user.role,
     name: data.user.name,
     email: data.user.email,
     status: data.user.status,
     isDeletes: data.user.isDeleted,
-    emailVerified: data.user.emailVerified
-  })
+    emailVerified: data.user.emailVerified,
+  });
 
   return {
     ...data,
     accessToken,
-    refreshToken
+    refreshToken,
   };
 };
 // get user profile
-const getMe = async (userId : string) => {
+const getMe = async (userId: string) => {
   const isUserExists = await prisma.user.findUnique({
     where: {
-      id: userId
+      id: userId,
     },
     include: {
       patients: true,
       doctors: true,
-    
-    }
-  })
-  return isUserExists
-}
+    },
+  });
+  return isUserExists;
+};
 // create new access token and refresh token
-const getNewToken = async (
-  refreshToken: string,
-  sessionToken: string
-) => {
-
+const getNewToken = async (refreshToken: string, sessionToken: string) => {
   // 1. Find existing session
   const session = await prisma.session.findUnique({
     where: {
@@ -143,33 +138,24 @@ const getNewToken = async (
   // console.log(session, "Session")
 
   if (!session) {
-    throw new AppError(
-      StatusCodes.UNAUTHORIZED,
-      "Invalid session token"
-    );
+    throw new AppError(StatusCodes.UNAUTHORIZED, "Invalid session token");
   }
 
   // 2. Check session expiry
   if (session.expiresAt <= new Date()) {
-    throw new AppError(
-      StatusCodes.UNAUTHORIZED,
-      "Session expired"
-    );
+    throw new AppError(StatusCodes.UNAUTHORIZED, "Session expired");
   }
 
   // 3. Verify refresh token
   const verifyRefreshToken = jwtUtils.verifyToken(
     refreshToken,
-    envVars.ACCESS_TOKEN_SECRET
+    envVars.ACCESS_TOKEN_SECRET,
   );
 
   // console.log(verifyRefreshToken)
 
   if (!verifyRefreshToken.success || !verifyRefreshToken.data) {
-    throw new AppError(
-      StatusCodes.UNAUTHORIZED,
-      "Invalid refresh token"
-    );
+    throw new AppError(StatusCodes.UNAUTHORIZED, "Invalid refresh token");
   }
 
   const data = verifyRefreshToken.data as JwtPayload;
@@ -178,7 +164,7 @@ const getNewToken = async (
   if (data.userId !== session.userId) {
     throw new AppError(
       StatusCodes.UNAUTHORIZED,
-      "Refresh token does not match session"
+      "Refresh token does not match session",
     );
   }
 
@@ -223,106 +209,115 @@ const getNewToken = async (
 };
 
 // change password
-const changePassword = async (payload:IChangePasswordPayload, sessionToken: string) => {
+const changePassword = async (
+  payload: IChangePasswordPayload,
+  sessionToken: string,
+) => {
   const { oldPassword, newPassword } = payload;
   // 1. Find existing session
   const session = await auth.api.getSession({
     headers: {
       Authorization: `Bearer ${sessionToken}`,
-    }
-  })
+    },
+  });
 
   if (!session) {
-    throw new AppError(
-      StatusCodes.UNAUTHORIZED,
-      "Invalid session token"
-    );
+    throw new AppError(StatusCodes.UNAUTHORIZED, "Invalid session token");
   }
 
   // console.log(session, "Session")
-  
- const result = await auth.api.changePassword({
+
+  const result = await auth.api.changePassword({
     body: {
       currentPassword: oldPassword,
       newPassword,
       revokeOtherSessions: true, // Optional: revoke all other sessions
     },
-    headers:  new Headers({
+    headers: new Headers({
       Authorization: `Bearer ${sessionToken}`,
-    })
+    }),
   });
+
+  // if user need to change password then update the user needPasswordChange field to false
+  if (session.user.needPasswordChange === true) {
+    await prisma.user.update({
+      where: {
+        id: session.user.id,
+      },
+      data: {
+        needPasswordChange: false,
+      },
+    });
+  }
 
   // again access token and refresh token create
   const accessToken = tokenUtils.getAccessToken({
-    userId : session.user.id,
+    userId: session.user.id,
     role: session.user.role,
     name: session.user.name,
     email: session.user.email,
     status: session.user.status,
     isDeletes: session.user.isDeleted,
-    emailVerified: session.user.emailVerified
-  })
+    emailVerified: session.user.emailVerified,
+  });
 
   // create reFresh Token
 
-   const refreshToken = tokenUtils.getAccessToken({
-    userId : session.user.id,
+  const refreshToken = tokenUtils.getAccessToken({
+    userId: session.user.id,
     role: session.user.role,
     name: session.user.name,
     email: session.user.email,
     status: session.user.status,
     isDeletes: session.user.isDeleted,
-    emailVerified: session.user.emailVerified
-  })
-
+    emailVerified: session.user.emailVerified,
+  });
 
   return {
     ...result,
     accessToken,
-    refreshToken
+    refreshToken,
   };
-}
+};
 // logout user
 const logoutUser = async (sessionToken: string) => {
-  
   const result = await auth.api.signOut({
     headers: {
       Authorization: `Bearer ${sessionToken}`,
-    }
+    },
   });
 
   return result;
-
-}
+};
 // email verification
 const verifyEmail = async (email: string, otp: string) => {
   const result = await auth.api.verifyEmailOTP({
     body: {
       email,
-      otp
-    }
+      otp,
+    },
   });
   if (result.status && !result.user.emailVerified) {
     await prisma.user.update({
       where: {
-        email: email
+        email: email,
       },
       data: {
-        emailVerified: true
-      }
-    })
+        emailVerified: true,
+      },
+    });
   }
 
   return result;
-}
+};
 
 // forget password
 const forgetPassword = async (email: string) => {
   const isUserExists = await prisma.user.findUnique({
     where: {
-      email: email
-    }
-  })
+      email: email,
+    },
+  });
   if (!isUserExists) {
     throw new AppError(StatusCodes.NOT_FOUND, "User not found");
   }
@@ -340,19 +335,22 @@ const forgetPassword = async (email: string) => {
 
   await auth.api.requestPasswordResetEmailOTP({
     body: {
-      email
-    }
-  })
-
-}
+      email,
+    },
+  });
+};
 
 // reset password
-const resetPassword = async (email: string, otp: string, newPassword: string) => {
+const resetPassword = async (
+  email: string,
+  otp: string,
+  newPassword: string,
+) => {
   const isUserExists = await prisma.user.findUnique({
     where: {
-      email: email
-    }
-  })
+      email: email,
+    },
+  });
   if (!isUserExists) {
     throw new AppError(StatusCodes.NOT_FOUND, "User not found");
   }
@@ -367,23 +365,82 @@ const resetPassword = async (email: string, otp: string, newPassword: string) =>
   if (isUserExists.status === userStatus.Deleted) {
     throw new AppError(StatusCodes.FORBIDDEN, "User is deleted");
   }
+  // update the needPasswordChange field to false if it is true
+  if (isUserExists.needPasswordChange === true) {
+    await prisma.user.update({
+      where: {
+        email: email,
+      },
+      data: {
+        needPasswordChange: false,
+      },
+    });
+  }
 
   await auth.api.resetPasswordEmailOTP({
     body: {
       email,
       otp,
-      password: newPassword
-    }
-  })
+      password: newPassword,
+    },
+  });
   // delete all session of user
   await prisma.session.deleteMany({
     where: {
-      userId: isUserExists.id
-    }
-  })
-  
-}
+      userId: isUserExists.id,
+    },
+  });
+};
 
+const googleLoginSuccess = async (session : Record<string, any>) => {
+  const isPatientExists = await prisma.patient.findUnique({
+    where: {
+      userId: session.user.id,
+    },
+  });
+  if (!isPatientExists) {
+    await prisma.patient.create({
+      data: {
+        userId: session.user.id,
+        name: session.user.name,
+        email: session.user.email,
+        image: session.user.image,
+      },
+    });
+
+    const accessToken = tokenUtils.getAccessToken({
+      userId: session.user.id,
+      role: session.user.role,
+      name: session.user.name,
+      email: session.user.email,
+      status: session.user.status,
+      isDeletes: session.user.isDeleted,
+      emailVerified: session.user.emailVerified,
+    });
+
+    // create reFresh Token
+    const refreshToken = tokenUtils.getAccessToken({
+      userId: session.user.id,
+      role: session.user.role,
+      name: session.user.name,
+      email: session.user.email,
+      status: session.user.status,
+      isDeletes: session.user.isDeleted,
+      emailVerified: session.user.emailVerified,
+    });
+
+    return {
+      accessToken,
+      refreshToken,
+    };
+
+    
+
+  }
+
+
+
+}
 
 export const AuthService = {
   registerPatient,
@@ -394,5 +451,6 @@ export const AuthService = {
   logoutUser,
   verifyEmail,
   resetPassword,
-  forgetPassword
+  forgetPassword,
+  googleLoginSuccess,
 };

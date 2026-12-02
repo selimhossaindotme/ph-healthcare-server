@@ -21,7 +21,13 @@ interface EnvConfig {
         SMTP_HOST: string;
         SMTP_PORT: string;
         SMTP_FROM: string;
-    }
+    },
+
+    BETTER_AUTH_GOOGLE_CLIENT_ID: string;
+    BETTER_AUTH_GOOGLE_CLIENT_SECRET: string;
+   GOOGLE_CALLBACK_URL: string;
+    FRONTEND_URL: string;
+   
 }
 
 const loadEnvVariables = (): EnvConfig => {
@@ -43,8 +49,10 @@ const loadEnvVariables = (): EnvConfig => {
         "EMAIL_SENDER_SMTP_HOST",
         "EMAIL_SENDER_SMTP_PORT",
         "EMAIL_SENDER_SMTP_FROM",
-
-
+        "BETTER_AUTH_GOOGLE_CLIENT_ID",
+        "BETTER_AUTH_GOOGLE_CLIENT_SECRET",
+        "GOOGLE_CALLBACK_URL",
+        "FRONTEND_URL",
     ];
 
     requiredEnvVars.forEach((varName) => {
@@ -73,6 +81,10 @@ const loadEnvVariables = (): EnvConfig => {
             SMTP_PORT: process.env.EMAIL_SENDER_SMTP_PORT as string,
             SMTP_FROM: process.env.EMAIL_SENDER_SMTP_FROM as string,
         },
+        BETTER_AUTH_GOOGLE_CLIENT_ID: process.env.BETTER_AUTH_GOOGLE_CLIENT_ID as string,
+        BETTER_AUTH_GOOGLE_CLIENT_SECRET: process.env.BETTER_AUTH_GOOGLE_CLIENT_SECRET as string,
+        GOOGLE_CALLBACK_URL: process.env.BETTER_AUTH_GOOGLE_REDIRECT_URI as string,
+        FRONTEND_URL: process.env.FRONTEND_URL as string,
     }
 }
 

@@ -6,6 +6,8 @@ import { StatusCodes } from "http-status-codes";
 import { tokenUtils } from "../../utils/token";
 import AppError from "../../errorHelpers/AppError";
 import { cookieUtils } from "../../utils/cookie";
+import { envVars } from "../../../config/env";
+import { auth } from "../../lib/auth";
 
 const createRegisterPatient = catchAsync(
   async (req: Request, res: Response) => {
@@ -180,6 +182,64 @@ const resetPassword = catchAsync(async (req: Request, res: Response) => {
   })
 })
 
+const googleLogin = catchAsync(async (req: Request, res: Response) => {
+  const redirectPath = req.query.redirect || "/dashboard";
+
+  const encodedRedirectPath = encodeURIComponent(redirectPath as string);
+
+  const callbackUrl = `${envVars.BETTER_AUTH_URL}/api/v1/auth/google/success?redirect=${encodedRedirectPath}`;
+
+  res.render("googleRedirect", // googleRedirect asche mainly templates files er googleRedirect.ejs file theke, jekhane callbackUrl ke use kore user ke redirect kora hobe. 
+    { 
+      callbackUrl: callbackUrl,
+      betterAuthUrl: envVars.BETTER_AUTH_URL, 
+   });  
+   
+})
+
+const googleLoginSuccess = catchAsync(async (req: Request, res: Response) => {
+    const redirectPath = req.query.redirect as string || "/dashboard";
+
+    const sessionToken = req.cookies?.['better-auth.session_Token'];
+
+    if (!sessionToken) {
+       return res.redirect(`${envVars.FRONTEND_URL}/login?error=oauth_failed`);
+    }
+
+    const session = await auth.api.getSession({
+      headers: new Headers({
+        cookie: `better-auth.session_Token=${sessionToken}`,
+      }),
+    });
+
+    if (session && !session.user){
+      return res.redirect(`${envVars.FRONTEND_URL}/login?error=no_user_found`);
+    }
+
+    const result = await AuthService.googleLoginSuccess(session as any);
+
+    if (!result) {
+      return res.redirect(`${envVars.FRONTEND_URL}/login?error=oauth_failed`);
+    }
+
+    const { accessToken, refreshToken, } = result;
+
+    tokenUtils.setAccessTokenCookie(res, accessToken);
+    tokenUtils.setRefreshTokenCookie(res, refreshToken);
+
+    const isValidRedirectPath = redirectPath.startsWith("/") && !redirectPath.startsWith("://");
+
+    const finalRedirectPath = isValidRedirectPath ? redirectPath : "/dashboard";
+
+    res.redirect(`${envVars.FRONTEND_URL}${finalRedirectPath}`);
+
+})
+
+const handleOAuthError = catchAsync(async (req: Request, res: Response) => {
+  const error = req.query.error as string || "Unknown error occurred during OAuth login";
+  res.redirect(`${envVars.FRONTEND_URL}/login?error=${encodeURIComponent(error)}`);
+})
+
 
 export const AuthController = {
   createRegisterPatient,
@@ -190,5 +250,8 @@ export const AuthController = {
   logoutUser,
   verifyEmail,
   forgetPassword,
-  resetPassword
+  resetPassword,
+  googleLogin,
+  googleLoginSuccess,
+  handleOAuthError
 };

@@ -1,0 +1,297 @@
+<%
+  const safeBrand = typeof brandName !== "undefined" && brandName ? brandName : "PH Healthcare";
+  const safeBetterAuthUrl =
+    typeof betterAuthUrl !== "undefined" && betterAuthUrl
+      ? String(betterAuthUrl).replace(/\/+$/, "")
+      : "";
+  const safeCallbackUrl =
+    typeof callbackURL !== "undefined" && callbackURL
+      ? callbackURL
+      : typeof callbackUrl !== "undefined" && callbackUrl
+        ? callbackUrl
+        : typeof googleCallbackUrl !== "undefined" && googleCallbackUrl
+          ? googleCallbackUrl
+          : "/api/v1/auth/google/success";
+  const safeErrorRedirectUrl =
+    typeof errorRedirectUrl !== "undefined" && errorRedirectUrl
+      ? errorRedirectUrl
+      : "/api/v1/auth/oauth/error";
+%>
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Redirecting to Google - <%= safeBrand %></title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 20px;
+        background: linear-gradient(135deg, #f0f9ff 0%, #f1f5f9 100%);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        color: #0f172a;
+      }
+
+      .card {
+        width: 100%;
+        max-width: 420px;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 18px;
+        padding: 36px 28px;
+        text-align: center;
+        box-shadow: 0 14px 36px rgba(15, 23, 42, 0.08);
+      }
+
+      .brand-pill {
+        display: inline-block;
+        padding: 5px 12px;
+        border-radius: 999px;
+        background-color: #e0f2fe;
+        color: #0369a1;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.7px;
+        text-transform: uppercase;
+        margin-bottom: 20px;
+      }
+
+      .icon-wrap {
+        position: relative;
+        width: 68px;
+        height: 68px;
+        margin: 0 auto 20px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .spinner {
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border: 3px solid #e2e8f0;
+        border-top-color: #0284c7;
+        animation: spin 0.9s linear infinite;
+      }
+
+      .spinner.hidden {
+        display: none;
+      }
+
+      .google-badge {
+        width: 46px;
+        height: 46px;
+        border-radius: 50%;
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+      }
+
+      h1 {
+        margin: 0 0 10px;
+        font-size: 20px;
+        font-weight: 700;
+        color: #0f172a;
+      }
+
+      p {
+        margin: 0;
+        font-size: 14px;
+        line-height: 1.6;
+        color: #475569;
+      }
+
+      .error-box {
+        display: none;
+        margin-top: 20px;
+        padding: 14px 16px;
+        border-radius: 10px;
+        background-color: #fef2f2;
+        border: 1px solid #fecaca;
+        color: #b91c1c;
+        font-size: 13px;
+        line-height: 1.5;
+      }
+
+      .error-box.visible {
+        display: block;
+      }
+
+      .actions {
+        display: none;
+        margin-top: 20px;
+        gap: 10px;
+        justify-content: center;
+      }
+
+      .actions.visible {
+        display: flex;
+      }
+
+      .btn {
+        cursor: pointer;
+        border: none;
+        border-radius: 8px;
+        padding: 10px 18px;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+        transition: background-color 0.15s ease;
+      }
+
+      .btn-primary {
+        background-color: #0284c7;
+        color: #ffffff;
+      }
+
+      .btn-primary:hover {
+        background-color: #0369a1;
+      }
+
+      .btn-secondary {
+        background-color: #f1f5f9;
+        color: #334155;
+      }
+
+      .btn-secondary:hover {
+        background-color: #e2e8f0;
+      }
+
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main
+      id="google-redirect-config"
+      class="card"
+      data-better-auth-url="<%= safeBetterAuthUrl %>"
+      data-callback-url="<%= safeCallbackUrl %>"
+      data-error-url="<%= safeErrorRedirectUrl %>"
+    >
+      <div class="brand-pill"><%= safeBrand %></div>
+
+      <div class="icon-wrap">
+        <div id="redirect-spinner" class="spinner"></div>
+        <div class="google-badge" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24">
+            <path
+              fill="#EA4335"
+              d="M12 5c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 1.09 14.97 0 12 0 7.39 0 3.44 2.69 1.54 6.6l3.67 2.84C6.08 6.84 8.79 5 12 5z"
+            />
+            <path
+              fill="#4285F4"
+              d="M23.49 12.27c0-.79-.07-1.54-.19-2.27H12v4.51h6.44c-.29 1.48-1.14 2.73-2.4 3.58l3.71 2.88c2.17-2 3.74-4.94 3.74-8.7z"
+            />
+            <path
+              fill="#FBBC05"
+              d="M5.21 14.56c-.22-.66-.35-1.36-.35-2.06s.13-1.4.35-2.06L1.54 7.6C.56 9.55 0 11.71 0 14s.56 4.45 1.54 6.4l3.67-2.84z"
+            />
+            <path
+              fill="#34A853"
+              d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.71-2.88c-1.08.72-2.45 1.16-4.22 1.16-3.21 0-5.92-1.84-6.79-4.44l-3.67 2.84C3.44 21.31 7.39 24 12 24z"
+            />
+          </svg>
+        </div>
+      </div>
+
+      <h1 id="status-title">Redirecting to Google...</h1>
+      <p id="status-subtitle">
+        Please wait while we securely connect your Google account.
+      </p>
+
+      <div id="error-box" class="error-box"></div>
+
+      <div id="error-actions" class="actions">
+        <button id="retry-btn" type="button" class="btn btn-primary">
+          Try Again
+        </button>
+        <a id="fallback-link" href="<%= safeErrorRedirectUrl %>" class="btn btn-secondary">
+          Continue
+        </a>
+      </div>
+    </main>
+
+    <script>
+      (function () {
+        const root = document.getElementById("google-redirect-config");
+        const spinner = document.getElementById("redirect-spinner");
+        const titleEl = document.getElementById("status-title");
+        const subtitleEl = document.getElementById("status-subtitle");
+        const errorBox = document.getElementById("error-box");
+        const actionsEl = document.getElementById("error-actions");
+        const retryBtn = document.getElementById("retry-btn");
+
+        const betterAuthUrl = root.dataset.betterAuthUrl || "";
+        const callbackURL = root.dataset.callbackUrl || "/api/v1/auth/google/success";
+
+        function showError(message) {
+          spinner.classList.add("hidden");
+          titleEl.textContent = "Google Sign-In Failed";
+          subtitleEl.textContent = "We could not start Google authentication.";
+          errorBox.textContent = message;
+          errorBox.classList.add("visible");
+          actionsEl.classList.add("visible");
+        }
+
+        async function startGoogleLogin() {
+          try {
+            const response = await fetch(
+              betterAuthUrl + "/api/auth/sign-in/social",
+              {
+                method: "POST",
+                headers: {
+                  "Content-Type": "application/json",
+                },
+                credentials: "include",
+                body: JSON.stringify({
+                  provider: "google",
+                  callbackURL: callbackURL,
+                }),
+              }
+            );
+
+            const data = await response.json().catch(function () {
+              return {};
+            });
+
+            if (response.ok && data && data.url) {
+              window.location.href = data.url;
+              return;
+            }
+
+            showError(
+              data.message ||
+                "Error initiating Google login. Please try again."
+            );
+          } catch (error) {
+            showError(
+              "Network error occurred while redirecting to Google. Please try again."
+            );
+          }
+        }
+
+        retryBtn.addEventListener("click", function () {
+          window.location.reload();
+        });
+
+        startGoogleLogin();
+      })();
+    </script>
+  </body>
+</html>

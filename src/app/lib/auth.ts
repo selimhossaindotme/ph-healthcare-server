@@ -6,8 +6,11 @@ import { Role, userStatus } from "../../generated/prisma/enums";
 import { sendEmail } from "../utils/email";
 import AppError from "../errorHelpers/AppError";
 import { StatusCodes } from "http-status-codes";
+import { envVars } from "../../config/env";
 
 export const auth = betterAuth({
+    baseURL: envVars.BETTER_AUTH_URL,
+    secret: envVars.BETTER_AUTH_SECRET,
     database: prismaAdapter(prisma, {
         provider: "postgresql", // or "mysql", "sqlite", ...etc
     }),
@@ -42,6 +45,34 @@ export const auth = betterAuth({
         enabled: true,
         requireEmailVerification: true,
     },
+
+    socialProviders: {
+        google: {
+            clientId: envVars.BETTER_AUTH_GOOGLE_CLIENT_ID,
+            clientSecret: envVars.BETTER_AUTH_GOOGLE_CLIENT_SECRET,
+            redirectUri: envVars.BETTER_AUTH_GOOGLE_REDIRECT_URI,
+
+            mapProfileToUser: (profile) => {
+                return {
+                    role: Role.Patient,
+                    status: userStatus.Active,
+                    needPasswordChange: false,
+                    emailVerified: true,
+                    isDeleted: false,
+                    deletedAt: null,
+                    name: profile.name,
+                    email: profile.email,
+                    image: profile.picture,
+                    
+                }
+            }
+        },
+    },
+
+    // redirectUrls: {
+    //     signIn: envVars
+    //     signUp: envVars.BETTER_AUTH.SIGN_UP_REDIRECT_URL,
+    // },
 
     emailVerification: {
         sendOnSignUp: true,
@@ -117,5 +148,27 @@ export const auth = betterAuth({
             enabled: true,
             maxAge: 60*60*60*24,
         }
+    },
+
+    advanced: {
+       useSecureCookies: false, // set to true in production
+       cookies: {
+        status: {
+            attributes: {
+                sameSite: "none",
+                secure: true,
+                httpOnly: true,
+                path: "/",
+            }
+        },
+        sessionToken: {
+            attributes: {
+                sameSite: "none",
+                secure: true,
+                httpOnly: true,
+                path: "/",
+            }
+        }
+       } 
     }
 });
