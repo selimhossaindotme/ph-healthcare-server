@@ -3,32 +3,168 @@ import catchAsync from "../../shared/catchAsync";
 import { AuthService } from "./auth.service";
 import sendResponse from "../../shared/sendResponse";
 import { StatusCodes } from "http-status-codes";
+import { tokenUtils } from "../../utils/token";
+import AppError from "../../errorHelpers/AppError";
+import { cookieUtils } from "../../utils/cookie";
 
-const createRegisterPatient = catchAsync( async (req: Request, res: Response) => {
+const createRegisterPatient = catchAsync(
+  async (req: Request, res: Response) => {
     const payload = req.body;
     const result = await AuthService.registerPatient(payload);
 
     sendResponse(res, {
-        httpCode: StatusCodes.CREATED,
-        success: true,
-        message: "Patient registered successfully",
-        data: result
-    })
+      httpCode: StatusCodes.CREATED,
+      success: true,
+      message: "Patient registered successfully",
+      data: result,
+    });
+  },
+);
+
+const loginUser = catchAsync(async (req: Request, res: Response) => {
+  const payload = req.body;
+  const result = await AuthService.loginUser(payload);
+  const { accessToken, refreshToken, token, ...rest } = result;
+
+  tokenUtils.setAccessTokenCookie(res, accessToken);
+  tokenUtils.setRefreshTokenCookie(res, refreshToken);
+  tokenUtils.setBetterAuthSessionCookie(res, token);
+
+  sendResponse(res, {
+    httpCode: StatusCodes.OK,
+    success: true,
+    message: "User logged in successfully",
+    data: {
+      token,
+      accessToken,
+      refreshToken,
+      ...rest,
+    },
+  });
+});
+
+const getMe = catchAsync(async (req: Request, res: Response) => {
+  const userId = req.user.userId;
+  const result = await AuthService.getMe(userId as string);
+
+  sendResponse(res, {
+    httpCode: StatusCodes.OK,
+    success: true,
+    message: "User Profile fetched successfully",
+    data: result,
+  });
+});
+
+const getNewToken = catchAsync(async (req: Request, res: Response) => {
+  const refreshToken = req.cookies?.refreshToken;
+
+  const betterAuthSessionToken = req.cookies?.['better-auth.session_Token'];
+
+  if (!refreshToken) {
+    throw new AppError(StatusCodes.UNAUTHORIZED, "Refresh token is missing");
+  }
+
+  if (!betterAuthSessionToken) {
+    throw new AppError(StatusCodes.UNAUTHORIZED, "Session token is missing");
+  }
+
+  const result = await AuthService.getNewToken(
+    refreshToken,
+    betterAuthSessionToken,
+  );
+
+  const { newAccessToken, newRefreshToken, sessionToken } = result;
+
+  tokenUtils.setAccessTokenCookie(res, newAccessToken);
+  tokenUtils.setRefreshTokenCookie(res, newRefreshToken);
+  tokenUtils.setBetterAuthSessionCookie(res, sessionToken);
+
+  sendResponse(res, {
+    httpCode: StatusCodes.OK,
+    success: true,
+    message: "New tokens generated successfully",
+    data: result,
+  });
+});
+
+const changePassword = catchAsync(async (req: Request, res: Response) => {
+  const payload = req.body;
+  const betterAuthSessionToken = req.cookies?.['better-auth.session_Token'];
+
+  if (!betterAuthSessionToken) {
+    throw new AppError(StatusCodes.UNAUTHORIZED, "Session token is missing");
+  }
+
+  const result = await AuthService.changePassword(payload, betterAuthSessionToken);
+
+  const { accessToken, refreshToken, token } = result;
+  if (!token) {
+    throw new AppError(StatusCodes.UNAUTHORIZED, "Session token is missing");
+  }
+
+  tokenUtils.setAccessTokenCookie(res, accessToken);
+  tokenUtils.setRefreshTokenCookie(res, refreshToken);
+  tokenUtils.setBetterAuthSessionCookie(res, token);
+
+  sendResponse(res, {
+    httpCode: StatusCodes.OK,
+    success: true,
+    message: "Password changed successfully",
+    data: result,
+  });
 })
 
-const loginUser = catchAsync( async (req: Request, res: Response) => {
-    const payload = req.body;
-    const result = await AuthService.loginUser(payload);
+const logoutUser = catchAsync(async (req: Request, res: Response) => {
+  const betterAuthSessionToken = req.cookies?.['better-auth.session_Token'];
+  if (!betterAuthSessionToken) {
+    throw new AppError(StatusCodes.UNAUTHORIZED, "Session token is missing");
+  }
 
-    sendResponse(res, {
-        httpCode: StatusCodes.OK,
-        success: true,
-        message: "User logged in successfully",
-        data: result
-    })
+  const result = await AuthService.logoutUser(betterAuthSessionToken);
+
+  // Clear the session cookies
+  cookieUtils.clearCookie(res, 'accessToken', {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'none',
+  });
+  cookieUtils.clearCookie(res, 'refreshToken', {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'none',
+  });
+  cookieUtils.clearCookie(res, 'better-auth.session_Token', {
+    httpOnly: true,
+    secure: true,
+    sameSite: 'none',
+  });
+  sendResponse(res, {
+    httpCode: StatusCodes.OK,
+    success: true,
+    message: "User logged out successfully",
+    data: result,
+  });
+});
+
+const verifyEmail = catchAsync(async (req: Request, res: Response) => {
+  const { email, otp } = req.body;
+  const result = await AuthService.verifyEmail(email, otp);
+
+  sendResponse(res, {
+    httpCode: StatusCodes.OK,
+    success: true,
+    message: "Email verified successfully",
+    
+  });
 })
+
 
 export const AuthController = {
-    createRegisterPatient,
-    loginUser
-}
+  createRegisterPatient,
+  loginUser,
+  getMe,
+  getNewToken,
+  changePassword,
+  logoutUser,
+  verifyEmail
+};

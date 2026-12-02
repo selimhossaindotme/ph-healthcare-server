@@ -9,6 +9,19 @@ interface EnvConfig {
     DATABASE_URL: string;
     BETTER_AUTH_SECRET: string;
     BETTER_AUTH_URL: string;
+    ACCESS_TOKEN_SECRET: string;
+    REFRESH_TOKEN_SECRET: string;
+    ACCESS_TOKEN_EXPRIRES_IN: string;
+    REFRESH_TOKEN_EXPRIRES_IN: string;
+    BETTER_AUTH_SESSION_TOKEN_EXPIRES: string;
+    BETTER_AUTH_SESSION_TOKEN_UPDATE_AGE: string;
+    EMAIL_SENDER: {
+        SMTP_USER: string;
+        SMTP_PASSWORD: string;
+        SMTP_HOST: string;
+        SMTP_PORT: string;
+        SMTP_FROM: string;
+    }
 }
 
 const loadEnvVariables = (): EnvConfig => {
@@ -18,7 +31,19 @@ const loadEnvVariables = (): EnvConfig => {
         "PORT",
         "DATABASE_URL",
         "BETTER_AUTH_SECRET",
-        "BETTER_AUTH_URL"
+        "BETTER_AUTH_URL",
+        "ACCESS_TOKEN_SECRET",
+        "REFRESH_TOKEN_SECRET",
+        "ACCESS_TOKEN_EXPRIRES_IN",
+        "REFRESH_TOKEN_EXPRIRES_IN",
+        "BETTER_AUTH_SESSION_TOKEN_EXPIRES",
+        "BETTER_AUTH_SESSION_TOKEN_UPDATE_AGE",
+        "EMAIL_SENDER_SMTP_USER",
+        "EMAIL_SENDER_SMTP_PASSWORD",
+        "EMAIL_SENDER_SMTP_HOST",
+        "EMAIL_SENDER_SMTP_PORT",
+        "EMAIL_SENDER_SMTP_FROM",
+
 
     ];
 
@@ -34,7 +59,20 @@ const loadEnvVariables = (): EnvConfig => {
         PORT: process.env.PORT as String,
         DATABASE_URL: process.env.DATABASE_URL as string,
         BETTER_AUTH_SECRET: process.env.BETTER_AUTH_SECRET as string,
-        BETTER_AUTH_URL: process.env.BETTER_AUTH_URL as string
+        BETTER_AUTH_URL: process.env.BETTER_AUTH_URL as string,
+        ACCESS_TOKEN_SECRET: process.env.ACCESS_TOKEN_SECRET as string,
+        REFRESH_TOKEN_SECRET: process.env.REFRESH_TOKEN_SECRET as string,
+        ACCESS_TOKEN_EXPRIRES_IN: process.env.ACCESS_TOKEN_EXPRIRES_IN as string,
+        REFRESH_TOKEN_EXPRIRES_IN: process.env.REFRESH_TOKEN_EXPRIRES_IN as string,
+        BETTER_AUTH_SESSION_TOKEN_EXPIRES: process.env.BETTER_AUTH_SESSION_TOKEN_EXPIRES as string,
+        BETTER_AUTH_SESSION_TOKEN_UPDATE_AGE: process.env.BETTER_AUTH_SESSION_TOKEN_UPDATE_AGE as string,
+        EMAIL_SENDER: {
+            SMTP_USER: process.env.EMAIL_SENDER_SMTP_USER as string,
+            SMTP_PASSWORD: process.env.EMAIL_SENDER_SMTP_PASSWORD as string,
+            SMTP_HOST: process.env.EMAIL_SENDER_SMTP_HOST as string,
+            SMTP_PORT: process.env.EMAIL_SENDER_SMTP_PORT as string,
+            SMTP_FROM: process.env.EMAIL_SENDER_SMTP_FROM as string,
+        },
     }
 }
 

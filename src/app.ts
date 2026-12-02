@@ -2,6 +2,7 @@ import express, { Application, Request, Response } from "express";
 import { IndexRoutes } from "./app/routes";
 import globalErrorHandler from "./app/middleware/globalErrorHandler";
 import notFound from "./app/middleware/notFound";
+import cookieParser from "cookie-parser";
 
 const app: Application = express();
 
@@ -13,7 +14,7 @@ app.use(express.json());
 
 // better-auth middleware
 // app.all("/api/auth/*", toNodeHandler(auth));
-
+app.use(cookieParser())
 app.use("/api/v1", IndexRoutes);
 // Basic route
 app.get('/', (req: Request, res: Response) => {
