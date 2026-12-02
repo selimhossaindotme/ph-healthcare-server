@@ -5,6 +5,7 @@ import {
 } from 'http-status-codes';
 import z from "zod";
 import AppError from "../errorHelpers/AppError";
+import { deleteImageFromCloudinary } from "../../config/cloudinary.config";
 
 interface TErrorSources {
   path: string,
@@ -21,10 +22,21 @@ interface TErrorResponse {
 }
 
 
-const globalErrorHandler = (err: any, req: Request, res: Response, next: NextFunction) => {
+const globalErrorHandler = async (err: any, req: Request, res: Response, next: NextFunction) => {
 
   if (envVars.NODE_ENV === "development") {
     console.error("error from global error handler:", err);
+  }
+
+  if (req.file){
+    await deleteImageFromCloudinary(req.file.path)
+  }
+
+  if(req.files && Array.isArray(req.files) && req.files.length > 0) {
+    const imageUrls = req.files.map((file: any) => file.path);
+    for (const url of imageUrls) {
+      await deleteImageFromCloudinary(url);
+    }
   }
 
   let  errorSource: TErrorSources[] = []

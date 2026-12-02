@@ -9,32 +9,30 @@ import path from "node:path";
 
 const app: Application = express();
 
-app.use("/api/auth", toNodeHandler(auth)); // better-auth middleware
-
+// View engine
 app.set("view engine", "ejs");
-app.set("views",path.resolve(process.cwd(), "src/app/templates"));
+app.set("views", path.resolve(process.cwd(), "src/app/templates"));
 
-
-
-// Enable URL-encoded form data parsing
+// Body parser middleware
+app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-// Middleware to parse JSON bodies
-app.use(express.json());
+// Cookie parser
+app.use(cookieParser());
 
-// better-auth middleware
-// app.all("/api/auth/*", toNodeHandler(auth));
-app.use(cookieParser())
+// Better Auth
+app.use("/api/auth", toNodeHandler(auth));
+
+// API routes
 app.use("/api/v1", IndexRoutes);
+
 // Basic route
-app.get('/', (req: Request, res: Response) => {
-  res.send('Hello, TypeScript + Express!');
+app.get("/", (req: Request, res: Response) => {
+    res.send("Hello, TypeScript + Express!");
 });
 
-
-// global error handler
-app.use(globalErrorHandler)
-// not found route handler
+// Error handlers
+app.use(globalErrorHandler);
 app.use(notFound);
 
 export default app;
